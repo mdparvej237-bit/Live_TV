@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#070b14">
-  <title>Live TV Ultra Pro</title>
+  <title>Live TV Complete Pro</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
       --bg: #070b14;
       --surface: #111827;
-      --surface-hover: #1f2937;
+      --surface-2: #1f2937;
       --accent: #00e5ff;
-      --accent-dark: #0284c7;
       --text: #f9fafb;
       --muted: #9ca3af;
       --border: #1f2937;
-      --danger: #ef4444;
-      --success: #10b981;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
     }
 
     * {
@@ -28,7 +28,7 @@
     }
 
     body {
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
@@ -45,48 +45,56 @@
       position: sticky;
       top: 0;
       z-index: 100;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .brand {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
       background: linear-gradient(90deg, #00e5ff, #38bdf8, #818cf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .proxy-toggle {
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #374151;
+      padding: 6px 11px;
+      border-radius: 16px;
       font-size: 12px;
-      background: #1e293b;
-      padding: 5px 10px;
-      border-radius: 20px;
-      border: 1px solid #334155;
+      font-weight: 600;
       cursor: pointer;
     }
 
-    .proxy-toggle input {
-      accent-color: var(--accent);
+    .pill-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
     }
 
     .container {
       width: 100%;
-      max-width: 1150px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: 12px;
       flex: 1;
     }
 
-    /* প্লেয়ার কন্টেইনার */
     .player-box {
       background: #000;
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid #334155;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
-      position: relative;
     }
 
     .aspect-ratio {
@@ -103,6 +111,28 @@
       display: block;
     }
 
+    .fallback-bar {
+      display: none;
+      background: rgba(17, 24, 39, 0.95);
+      border-top: 1px solid #374151;
+      padding: 10px 14px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .fallback-link {
+      background: var(--accent);
+      color: #000;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
     .status-bar {
       background: var(--surface);
       padding: 10px 14px;
@@ -111,8 +141,8 @@
       align-items: center;
       font-size: 13px;
       border-top: 1px solid var(--border);
+      gap: 10px;
       flex-wrap: wrap;
-      gap: 8px;
     }
 
     .ch-title {
@@ -120,15 +150,29 @@
       color: var(--accent);
     }
 
-    .status-badge {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    /* ট্যাব ও সার্চ */
+    .fav-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid #4b5563;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fav-btn.saved {
+      background: #f59e0b;
+      color: #000;
+      border-color: #f59e0b;
+    }
+
     .tabs {
       display: flex;
       gap: 8px;
@@ -155,7 +199,6 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: 0.2s;
     }
 
     .tab-btn.active, .tab-btn:hover {
@@ -164,14 +207,17 @@
       border-color: var(--accent);
     }
 
-    .search-row {
+    .toolbar {
       display: flex;
       gap: 8px;
       margin-top: 6px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
-    .search-row input {
+    .toolbar input {
       flex: 1;
+      min-width: 200px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
@@ -181,11 +227,10 @@
       outline: none;
     }
 
-    .search-row input:focus {
+    .toolbar input:focus {
       border-color: var(--accent);
     }
 
-    /* চ্যানেল গ্রিড */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -206,10 +251,11 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      position: relative;
     }
 
     .card:hover {
-      background: var(--surface-hover);
+      background: var(--surface-2);
       border-color: var(--accent);
       transform: translateY(-2px);
     }
@@ -217,12 +263,16 @@
     .card.active {
       background: linear-gradient(145deg, #0284c7, #0369a1);
       border-color: var(--accent);
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+    }
+
+    .card.failed {
+      opacity: 0.55;
+      border-color: rgba(239, 68, 68, 0.45);
     }
 
     .card img {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 8px;
@@ -238,7 +288,7 @@
 
     .card-tag {
       font-size: 10px;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: rgba(0, 0, 0, 0.35);
       color: #cbd5e1;
@@ -255,47 +305,52 @@
 <body>
 
   <header>
-    <div class="brand">📺 LIVE TV ULTRA</div>
-    <label class="proxy-toggle" title="ব্লক হওয়া চ্যানেল বাইপাস করার জন্য চালু রাখুন">
-      <input type="checkbox" id="useProxy" checked>
-      <span>Auto CORS Bypass</span>
-    </label>
+    <div class="brand">📺 LIVE TV COMPLETE</div>
+    <div class="header-actions">
+      <button class="pill-btn" id="favTabBtn" onclick="showFavorites(this)">⭐ Saved (<span id="favCount">0</span>)</button>
+      <button class="pill-btn active" id="hideFailedBtn" onclick="toggleHideFailed()">Hide Failed: OFF</button>
+    </div>
   </header>
 
   <div class="container">
-    <!-- প্লেয়ার -->
     <div class="player-box">
       <div class="aspect-ratio">
         <video id="hlsPlayer" controls playsinline></video>
         <iframe id="ytPlayer" style="display:none;" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
       </div>
+
+      <div class="fallback-bar" id="fallbackBar">
+        <span id="fallbackText">এই স্ট্রিমটি প্লেয়ারে ব্লক বা অফলাইন থাকলে সরাসরি বাইরে খুলে দেখুন:</span>
+        <a class="fallback-link" id="externalWatchLink" href="#" target="_blank" rel="noopener noreferrer">Open External ↗</a>
+      </div>
+
       <div class="status-bar">
-        <div>Now Playing: <span class="ch-title" id="nowPlayingName">Select a Channel</span></div>
-        <div class="status-badge" id="playerStatus" style="color: #9ca3af;">Ready</div>
+        <div>Playing: <span class="ch-title" id="nowPlayingName">Select a Channel</span></div>
+        <div class="action-group">
+          <span id="playerStatus" style="font-size: 12px; color: var(--muted);">Ready</span>
+          <button class="fav-btn" id="saveFavBtn" onclick="toggleSaveCurrent()">☆ Save</button>
+        </div>
       </div>
     </div>
 
-    <!-- ক্যাটাগরি ও দেশ ট্যাব -->
     <div class="tabs">
-      <button class="tab-btn active" onclick="loadGuaranteedBD(this)">🇧🇩 BD Live (100% Working)</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/bd.m3u', this)">🇧🇩 BD All IPTV</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/in.m3u', this)">🇮🇳 India</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/categories/sports.m3u', this)">🏏 Sports</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/categories/news.m3u', this)">📰 World News</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/pk.m3u', this)">🇵🇰 Pakistan</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/us.m3u', this)">🇺🇸 USA</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/gb.m3u', this)">🇬🇧 UK</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/countries/sa.m3u', this)">🇸🇦 Arabic</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/categories/movies.m3u', this)">🎬 Movies</button>
-      <button class="tab-btn" onclick="loadRemoteM3U('https://iptv-org.github.io/iptv/categories/kids.m3u', this)">🧸 Kids</button>
+      <button class="tab-btn active" onclick="loadGuaranteed(this)">🇧🇩 BD & World Live</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/bd.m3u', this)">🇧🇩 BD IPTV</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/in.m3u', this)">🇮🇳 India</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/categories/sports.m3u', this)">🏏 Sports</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/categories/news.m3u', this)">📰 News</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/pk.m3u', this)">🇵🇰 Pakistan</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/us.m3u', this)">🇺🇸 USA</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/gb.m3u', this)">🇬🇧 UK</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/countries/sa.m3u', this)">🇸🇦 Arabic</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/categories/movies.m3u', this)">🎬 Movies</button>
+      <button class="tab-btn" onclick="loadM3U('https://iptv-org.github.io/iptv/categories/kids.m3u', this)">🧸 Kids</button>
     </div>
 
-    <!-- সার্চ -->
-    <div class="search-row">
-      <input type="text" id="searchInput" placeholder="🔍 চ্যানেল খুঁজুন (Somoy, Jamuna, Star, Sports, News)..." oninput="renderList()">
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 চ্যানেলের নাম লিখে খুঁজুন..." oninput="renderGrid()">
     </div>
 
-    <!-- চ্যানেল গ্রিড -->
     <div class="grid" id="channelGrid"></div>
   </div>
 
@@ -305,43 +360,92 @@
     const nowPlayingName = document.getElementById('nowPlayingName');
     const playerStatus = document.getElementById('playerStatus');
     const channelGrid = document.getElementById('channelGrid');
-    const useProxyCheckbox = document.getElementById('useProxy');
+    const fallbackBar = document.getElementById('fallbackBar');
+    const externalWatchLink = document.getElementById('externalWatchLink');
+    const saveFavBtn = document.getElementById('saveFavBtn');
+    const favCountEl = document.getElementById('favCount');
+    const hideFailedBtn = document.getElementById('hideFailedBtn');
 
     let hls = null;
     let currentList = [];
-    let activeChannelUrl = '';
+    let currentChannel = null;
+    let hideFailed = false;
+    let failedUrls = new Set();
+    let favorites = JSON.parse(localStorage.getItem('tv_favorites_v1') || '[]');
 
-    // ২৪/৭ কার্যকরী বাংলাদেশি ও আন্তর্জাতিক লাইভ চ্যানেল (YouTube Live + Direct HLS)
     const guaranteedChannels = [
-      { name: "Somoy TV Live", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCxHoBXkY88Tb8z1Ssj6CWsQ&autoplay=1", tag: "24/7 Live" },
-      { name: "Jamuna TV Live", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCN6sm8iHiPd0cnoUardDAnw&autoplay=1", tag: "24/7 Live" },
-      { name: "Independent TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCATUkaOHwO9EP_W87zCiPbA&autoplay=1", tag: "24/7 Live" },
-      { name: "Ekattor TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCtqvtAVmad5zywaziN6CbfA&autoplay=1", tag: "24/7 Live" },
-      { name: "Channel 24", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCHLqIOMPk20w-6cFgkA90jw&autoplay=1", tag: "24/7 Live" },
-      { name: "DBC News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCUvXoiDEKI8VZJrr58g4VAw&autoplay=1", tag: "24/7 Live" },
-      { name: "ATN News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCKlHf6nS0-p_4e_86-B-03w&autoplay=1", tag: "24/7 Live" },
-      { name: "News24", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCPREnbhKQP-hsVfsfKP-mCw&autoplay=1", tag: "24/7 Live" },
-      { name: "RTV News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UC2P5Fd5g41Gtdqf0Uzh8Qaw&autoplay=1", tag: "24/7 Live" },
-      { name: "NTV News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UC0V3IJB2p3_f7A1xR9jC2gA&autoplay=1", tag: "24/7 Live" },
-      { name: "Al Jazeera English", type: "hls", url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8", tag: "HLS HD" },
-      { name: "TRT World", type: "hls", url: "https://tv-trtworld.medya.trt.com.tr/master.m3u8", tag: "HLS HD" },
-      { name: "DW News", type: "hls", url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", tag: "HLS HD" },
-      { name: "France 24 English", type: "hls", url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8", tag: "HLS HD" }
+      { name: "Somoy TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCxHoBXkY88Tb8z1Ssj6CWsQ&autoplay=1", externalUrl: "https://www.youtube.com/@somoynews360/live", tag: "BD Live" },
+      { name: "Jamuna TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCN6sm8iHiPd0cnoUardDAnw&autoplay=1", externalUrl: "https://www.youtube.com/@JamunaTVbd/live", tag: "BD Live" },
+      { name: "Independent TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCATUkaOHwO9EP_W87zCiPbA&autoplay=1", externalUrl: "https://www.youtube.com/@IndependentTelevision/live", tag: "BD Live" },
+      { name: "Ekattor TV", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCtqvtAVmad5zywaziN6CbfA&autoplay=1", externalUrl: "https://www.youtube.com/@EkattorTv/live", tag: "BD Live" },
+      { name: "Channel 24", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCHLqIOMPk20w-6cFgkA90jw&autoplay=1", externalUrl: "https://www.youtube.com/@channel24youtube/live", tag: "BD Live" },
+      { name: "DBC News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCUvXoiDEKI8VZJrr58g4VAw&autoplay=1", externalUrl: "https://www.youtube.com/@dbcnewsbd/live", tag: "BD Live" },
+      { name: "News24", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UCPREnbhKQP-hsVfsfKP-mCw&autoplay=1", externalUrl: "https://www.youtube.com/@News24BD/live", tag: "BD Live" },
+      { name: "RTV News", type: "yt", url: "https://www.youtube.com/embed/live_stream?channel=UC2P5Fd5g41Gtdqf0Uzh8Qaw&autoplay=1", externalUrl: "https://www.youtube.com/@RtvNews/live", tag: "BD Live" },
+      { name: "Al Jazeera English", type: "hls", url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8", externalUrl: "https://www.aljazeera.com/live", tag: "World HD" },
+      { name: "TRT World", type: "hls", url: "https://tv-trtworld.medya.trt.com.tr/master.m3u8", externalUrl: "https://www.trtworld.com/live", tag: "World HD" },
+      { name: "DW News", type: "hls", url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", externalUrl: "https://www.dw.com/en/media-center/live-tv/s-100825", tag: "World HD" },
+      { name: "France 24 English", type: "hls", url: "https://static.france24.com/live/F24_EN_HI_HLS/live_web.m3u8", externalUrl: "https://www.france24.com/en/live", tag: "World HD" }
     ];
+
+    function updateFavUI() {
+      favCountEl.innerText = favorites.length;
+      if (!currentChannel) {
+        saveFavBtn.classList.remove('saved');
+        saveFavBtn.innerText = '☆ Save';
+        return;
+      }
+      const isSaved = favorites.some(item => item.url === currentChannel.url);
+      saveFavBtn.classList.toggle('saved', isSaved);
+      saveFavBtn.innerText = isSaved ? '★ Saved' : '☆ Save';
+    }
+
+    function toggleSaveCurrent() {
+      if (!currentChannel) return;
+      const idx = favorites.findIndex(item => item.url === currentChannel.url);
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+      } else {
+        favorites.push({
+          name: currentChannel.name,
+          url: currentChannel.url,
+          type: currentChannel.type || 'hls',
+          logo: currentChannel.logo || '',
+          externalUrl: currentChannel.externalUrl || currentChannel.url,
+          tag: 'Saved'
+        });
+      }
+      localStorage.setItem('tv_favorites_v1', JSON.stringify(favorites));
+      updateFavUI();
+    }
 
     function setActiveTab(btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('favTabBtn').classList.remove('active');
       if (btn) btn.classList.add('active');
     }
 
-    function loadGuaranteedBD(btn) {
+    function loadGuaranteed(btn) {
       setActiveTab(btn);
       document.getElementById('searchInput').value = '';
       currentList = guaranteedChannels;
-      renderList();
+      renderGrid();
     }
 
-    // M3U প্লেলিস্ট পার্স করা
+    function showFavorites(btn) {
+      setActiveTab(btn);
+      document.getElementById('searchInput').value = '';
+      currentList = favorites;
+      renderGrid();
+    }
+
+    function toggleHideFailed() {
+      hideFailed = !hideFailed;
+      hideFailedBtn.innerText = `Hide Failed: ${hideFailed ? 'ON' : 'OFF'}`;
+      hideFailedBtn.classList.toggle('active', hideFailed);
+      renderGrid();
+    }
+
     function parseM3U(text) {
       const lines = text.split('\n');
       const list = [];
@@ -360,6 +464,7 @@
           };
         } else if (line.startsWith('http')) {
           item.url = line;
+          item.externalUrl = line;
           if (item.name) list.push(item);
           item = {};
         }
@@ -367,124 +472,141 @@
       return list;
     }
 
-    async function loadRemoteM3U(m3uUrl, btn) {
+    async function loadM3U(m3uUrl, btn) {
       setActiveTab(btn);
       document.getElementById('searchInput').value = '';
       channelGrid.innerHTML = '<div class="msg-box">⏳ চ্যানেল লিস্ট লোড হচ্ছে...</div>';
 
       try {
         const res = await fetch(m3uUrl);
-        if (!res.ok) throw new Error('Failed');
+        if (!res.ok) throw new Error('Network error');
         const text = await res.text();
         currentList = parseM3U(text);
-        renderList();
+        renderGrid();
       } catch (e) {
-        channelGrid.innerHTML = '<div class="msg-box" style="color:#ef4444;">⚠️ প্লেলিস্ট লোড হতে সমস্যা হয়েছে। ইন্টারনেট চেক করুন।</div>';
+        channelGrid.innerHTML = '<div class="msg-box" style="color:#ef4444;">⚠️ প্লেলিস্ট লোড করা যায়নি।</div>';
       }
     }
 
-    function renderList() {
+    function renderGrid() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       channelGrid.innerHTML = '';
 
-      const filtered = currentList.filter(c => c.name.toLowerCase().includes(q));
+      const filtered = currentList.filter(ch => {
+        const matchesSearch = ch.name.toLowerCase().includes(q);
+        const isFailed = failedUrls.has(ch.url);
+        if (hideFailed && isFailed && ch.url !== (currentChannel && currentChannel.url)) {
+          return false;
+        }
+        return matchesSearch;
+      });
+
       if (filtered.length === 0) {
-        channelGrid.innerHTML = '<div class="msg-box">কোনো চ্যানেল পাওয়া যায়নি।</div>';
+        channelGrid.innerHTML = '<div class="msg-box">কোনো চ্যানেল দেখানোর মতো নেই।</div>';
         return;
       }
 
       const fallbackIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300e5ff'%3E%3Cpath d='M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-1.1 0-2 .89-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.11-.9-2-2-2zm0 14H3V8h18v12zM9 10v8l7-4z'/%3E%3C/svg%3E";
 
       filtered.slice(0, 300).forEach(ch => {
+        const isActive = currentChannel && ch.url === currentChannel.url;
+        const isFailed = failedUrls.has(ch.url);
         const card = document.createElement('div');
-        card.className = 'card' + (ch.url === activeChannelUrl ? ' active' : '');
+        card.className = 'card' + (isActive ? ' active' : '') + (isFailed ? ' failed' : '');
         card.innerHTML = `
           <img src="${ch.logo || fallbackIcon}" onerror="this.src='${fallbackIcon}'" alt="TV">
           <div class="card-name">${ch.name}</div>
-          <div class="card-tag">${ch.tag || 'LIVE'}</div>
+          <div class="card-tag">${isFailed ? 'Blocked/Off' : (ch.tag || 'LIVE')}</div>
         `;
-        card.onclick = () => playChannel(ch);
+        card.onclick = () => playChannel(ch, false);
         channelGrid.appendChild(card);
       });
     }
 
-    function playChannel(ch, retryWithProxy = false) {
-      activeChannelUrl = ch.url;
+    function showFallback(ch) {
+      fallbackBar.style.display = 'flex';
+      externalWatchLink.href = ch.externalUrl || ch.url;
+    }
+
+    function playChannel(ch, retryWithProxy) {
+      currentChannel = ch;
       nowPlayingName.innerText = ch.name;
+      fallbackBar.style.display = 'none';
+      updateFavUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      renderList();
+      renderGrid();
 
       if (hls) {
         hls.destroy();
         hls = null;
       }
 
-      // YouTube Live Stream হলে
       if (ch.type === 'yt') {
         hlsPlayer.style.display = 'none';
         hlsPlayer.pause();
         ytPlayer.style.display = 'block';
         ytPlayer.src = ch.url;
-        playerStatus.innerText = '● Live Stream';
-        playerStatus.style.color = '#10b981';
+        playerStatus.innerText = '● Live';
+        playerStatus.style.color = 'var(--ok)';
+        showFallback(ch);
         return;
       }
 
-      // HLS (.m3u8) Stream হলে
       ytPlayer.style.display = 'none';
       ytPlayer.src = '';
       hlsPlayer.style.display = 'block';
 
       let streamUrl = ch.url;
-      const proxyEnabled = useProxyCheckbox.checked;
-
-      // HTTP লিংক বা রিট্রাই হলে CORS Proxy ব্যবহার করবে
-      if (retryWithProxy || (proxyEnabled && streamUrl.startsWith('http://'))) {
+      if (retryWithProxy || streamUrl.startsWith('http://')) {
         streamUrl = 'https://corsproxy.io/?' + encodeURIComponent(ch.url);
-        playerStatus.innerText = 'Connecting via Proxy...';
-        playerStatus.style.color = '#38bdf8';
+        playerStatus.innerText = 'Trying Proxy...';
+        playerStatus.style.color = 'var(--accent)';
       } else {
         playerStatus.innerText = 'Connecting...';
-        playerStatus.style.color = '#38bdf8';
+        playerStatus.style.color = 'var(--accent)';
       }
 
       if (Hls.isSupported()) {
-        hls = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true
-        });
+        hls = new Hls({ enableWorker: true, lowLatencyMode: true });
         hls.loadSource(streamUrl);
         hls.attachMedia(hlsPlayer);
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          failedUrls.delete(ch.url);
           playerStatus.innerText = '● Live';
-          playerStatus.style.color = '#10b981';
+          playerStatus.style.color = 'var(--ok)';
           hlsPlayer.play().catch(() => {
             playerStatus.innerText = 'Tap Play ▶';
           });
+          renderGrid();
         });
 
         hls.on(Hls.Events.ERROR, (event, data) => {
           if (data.fatal) {
-            // সরাসরি না চললে একবার Proxy দিয়ে অটো চেষ্টা করবে
-            if (!retryWithProxy && proxyEnabled) {
+            if (!retryWithProxy) {
               playChannel(ch, true);
             } else {
-              playerStatus.innerText = 'Stream Offline / Blocked';
-              playerStatus.style.color = '#ef4444';
+              failedUrls.add(ch.url);
+              playerStatus.innerText = 'Offline / Blocked';
+              playerStatus.style.color = 'var(--err)';
+              showFallback(ch);
+              renderGrid();
             }
           }
         });
       } else if (hlsPlayer.canPlayType('application/vnd.apple.mpegurl')) {
         hlsPlayer.src = streamUrl;
-        hlsPlayer.play();
+        hlsPlayer.play().catch(() => {
+          failedUrls.add(ch.url);
+          showFallback(ch);
+        });
       }
     }
 
-    // শুরুতে 100% Working BD Live ট্যাব লোড হবে এবং প্রথম চ্যানেল চালু হবে
     window.addEventListener('DOMContentLoaded', () => {
-      loadGuaranteedBD(document.querySelector('.tab-btn'));
-      playChannel(guaranteedChannels[0]);
+      updateFavUI();
+      loadGuaranteed(document.querySelector('.tab-btn'));
+      playChannel(guaranteedChannels[0], false);
     });
   </script>
 </body>
