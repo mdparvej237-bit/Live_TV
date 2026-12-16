@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Pro Live TV Web App</title>
+  <!-- HLS.js লাইব্রেরি -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: #131b2e;
+      --accent: #00e5ff;
+      --accent-hover: #00b8d4;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* অ্যানিমেটেড হেডার */
+    header {
+      background: linear-gradient(90deg, #0f172a, #1e1b4b, #0f172a);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--accent);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #00e5ff, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-badge {
+      background: #ef4444;
+      color: white;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 7px;
+      border-radius: 4px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 15px;
+      flex: 1;
+    }
+
+    /* ভিডিও প্লেয়ার সেকশন */
+    .player-wrapper {
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #000;
+    }
+
+    .now-playing {
+      background: var(--card-bg);
+      padding: 10px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .now-playing span {
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* কাস্টম লিংক ইনপুট বক্স */
+    .custom-url-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .custom-url-box input {
+      flex: 1;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .custom-url-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .custom-url-box button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 0 18px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .custom-url-box button:hover {
+      background: var(--accent-hover);
+    }
+
+    /* সার্চ এবং ক্যাটাগরি ফিল্টার */
+    .controls-bar {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .category-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .category-tabs::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .category-tabs::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    .tab-btn {
+      background: var(--card-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* চ্যানেল গ্রিড */
+    .channel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .channel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .channel-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .channel-card.active {
+      background: linear-gradient(145deg, #0284c7, #0369a1);
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+    }
+
+    .ch-icon {
+      font-size: 24px;
+    }
+
+    .ch-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .ch-cat {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .channel-card.active .ch-cat {
+      color: #e0f2fe;
+    }
+
+    .error-msg {
+      color: #f87171;
+      font-size: 13px;
+      margin-top: 6px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">📺 LIVE TV PRO</div>
+    <div class="live-badge">● LIVE</div>
+  </header>
+
+  <div class="main-container">
+    <!-- ভিডিও প্লেয়ার -->
+    <div class="player-wrapper">
+      <video id="videoPlayer" controls playsinline></video>
+      <div class="now-playing">
+        <div>Now Playing: <span id="currentChannelName">Select a channel</span></div>
+        <div id="statusText" style="font-size: 12px; color: #94a3b8;">Ready</div>
+      </div>
+    </div>
+    <div class="error-msg" id="errorMsg">⚠️ এই স্ট্রিম লিংকটি বর্তমানে কাজ করছে না অথবা ব্রাউজারে ব্লক করা আছে।</div>
+
+    <!-- কাস্টম M3U8 লিংক চালানোর বক্স -->
+    <div class="custom-url-box">
+      <input type="text" id="customUrlInput" placeholder="যেকোনো .m3u8 লিংক এখানে পেস্ট করে Play চাপুন...">
+      <button onclick="playCustomUrl()">Play</button>
+    </div>
+
+    <!-- সার্চ ও ক্যাটাগরি -->
+    <div class="controls-bar">
+      <input type="text" id="searchInput" class="search-input" placeholder="🔍 চ্যানেলের নাম লিখে খুঁজুন..." oninput="filterChannels()">
+      
+      <div class="category-tabs" id="categoryTabs">
+        <button class="tab-btn active" onclick="setCategory('All', this)">All</button>
+        <button class="tab-btn" onclick="setCategory('Bangla', this)">Bangla</button>
+        <button class="tab-btn" onclick="setCategory('Indian', this)">Indian</button>
+        <button class="tab-btn" onclick="setCategory('Sports', this)">Sports</button>
+        <button class="tab-btn" onclick="setCategory('News', this)">News</button>
+      </div>
+    </div>
+
+    <!-- চ্যানেল লিস্ট -->
+    <div class="channel-grid" id="channelGrid"></div>
+  </div>
+
+  <script>
+    // এখানে আপনার চ্যানেল লিস্ট যুক্ত করুন (https:// যুক্ত .m3u8 লিংক দেবেন)
+    const channels = [
+      { name: "Somoy TV", category: "News", icon: "📰", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+      { name: "Channel i", category: "Bangla", icon: "📺", url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8" },
+      { name: "T Sports Live", category: "Sports", icon: "🏏", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+      { name: "Star Sports 1", category: "Sports", icon: "🏆", url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8" },
+      { name: "Zee Bangla", category: "Indian", icon: "🎭", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+      { name: "Star Jalsha", category: "Indian", icon: "✨", url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8" },
+      { name: "Jamuna TV", category: "News", icon: "📡", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+      { name: "Independent TV", category: "Bangla", icon: "🎙️", url: "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8" }
+    ];
+
+    const video = document.getElementById('videoPlayer');
+    const channelGrid = document.getElementById('channelGrid');
+    const currentChannelName = document.getElementById('currentChannelName');
+    const statusText = document.getElementById('statusText');
+    const errorMsg = document.getElementById('errorMsg');
+
+    let hls = null;
+    let selectedCategory = 'All';
+    let activeUrl = '';
+
+    function loadStream(url, name) {
+      errorMsg.style.display = 'none';
+      currentChannelName.innerText = name;
+      statusText.innerText = 'Loading...';
+      activeUrl = url;
+
+      if (hls) {
+        hls.destroy();
+      }
+
+      if (Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function () {
+          statusText.innerText = 'Playing';
+          video.play().catch(() => {
+            statusText.innerText = 'Tap video to play';
+          });
+        });
+        hls.on(Hls.Events.ERROR, function (event, data) {
+          if (data.fatal) {
+            statusText.innerText = 'Offline / Error';
+            errorMsg.style.display = 'block';
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = url;
+        video.addEventListener('loadedmetadata', function () {
+          statusText.innerText = 'Playing';
+          video.play();
+        });
+      }
+      renderChannels();
+    }
+
+    function playCustomUrl() {
+      const url = document.getElementById('customUrlInput').value.trim();
+      if (!url) return;
+      loadStream(url, "Custom Stream");
+    }
+
+    function setCategory(category, btn) {
+      selectedCategory = category;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filterChannels();
+    }
+
+    function filterChannels() {
+      renderChannels();
+    }
+
+    function renderChannels() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      channelGrid.innerHTML = '';
+
+      const filtered = channels.filter(ch => {
+        const matchesCat = selectedCategory === 'All' || ch.category === selectedCategory;
+        const matchesSearch = ch.name.toLowerCase().includes(searchTerm);
+        return matchesCat && matchesSearch;
+      });
+
+      filtered.forEach(ch => {
+        const card = document.createElement('div');
+        card.className = 'channel-card' + (ch.url === activeUrl && currentChannelName.innerText === ch.name ? ' active' : '');
+        card.innerHTML = `
+          <div class="ch-icon">${ch.icon}</div>
+          <div class="ch-name">${ch.name}</div>
+          <div class="ch-cat">${ch.category}</div>
+        `;
+        card.onclick = () => loadStream(ch.url, ch.name);
+        channelGrid.appendChild(card);
+      });
+    }
+
+    // পেজ লোড হলে চ্যানেল লিস্ট দেখাবে এবং প্রথম চ্যানেলটি লোড করবে
+    renderChannels();
+    if (channels.length > 0) {
+      loadStream(channels[0].url, channels[0].name);
+    }
+  </script>
+
+</body>
+</html>
